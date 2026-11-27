@@ -127,7 +127,11 @@ public static class FtsQueryParser
 
     private static string EscapeFtsLiteral(string input)
     {
-        return input.Replace("\"", "\"\"").Trim();
+        return input
+            .Replace('đ', 'd')
+            .Replace('Đ', 'D')
+            .Replace("\"", "\"\"")
+            .Trim();
     }
 
     private readonly record struct QueryToken(string Value, bool IsPhrase);

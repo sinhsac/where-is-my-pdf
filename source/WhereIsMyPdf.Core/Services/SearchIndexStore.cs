@@ -234,6 +234,7 @@ public sealed class SearchIndexStore : IDisposable
             var fContent = insertFts.Parameters.Add("@content", SqliteType.Text);
 
             bool insertedAnyFts = false;
+            string ftsFileName = NormalizeForFts(fileName);
             foreach (var page in pages)
             {
                 if (string.IsNullOrWhiteSpace(page.Text))
@@ -249,8 +250,9 @@ public sealed class SearchIndexStore : IDisposable
                 fPageId.Value = pageId;
                 fDocId.Value = docId;
                 fPageNum.Value = page.PageNumber;
-                fFileName.Value = fileName;
-                fContent.Value = page.Text;
+                // Index filename only once per document so filename searches return 1 clean hit
+                fFileName.Value = insertedAnyFts ? string.Empty : ftsFileName;
+                fContent.Value = NormalizeForFts(page.Text);
                 insertFts.ExecuteNonQuery();
                 insertedAnyFts = true;
             }
@@ -261,7 +263,7 @@ public sealed class SearchIndexStore : IDisposable
                 fPageId.Value = 0;
                 fDocId.Value = docId;
                 fPageNum.Value = 0;
-                fFileName.Value = fileName;
+                fFileName.Value = ftsFileName;
                 fContent.Value = string.Empty;
                 insertFts.ExecuteNonQuery();
             }
@@ -703,6 +705,11 @@ public sealed class SearchIndexStore : IDisposable
                 """;
             cmd.ExecuteNonQuery();
         }
+    }
+
+    private static string NormalizeForFts(string text)
+    {
+        return text.Replace('đ', 'd').Replace('Đ', 'D');
     }
 
     private static string EscapeLike(string value)

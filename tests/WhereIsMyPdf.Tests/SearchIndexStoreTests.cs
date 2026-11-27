@@ -26,7 +26,7 @@ public sealed class SearchIndexStoreTests : IDisposable
     [Fact]
     public void UpsertAndSearch_HandlesApostrophesAndVietnameseDiacritics()
     {
-        string filePath = Path.Combine(_tempDir, "hoa_don_2026.pdf");
+        string filePath = Path.Combine(_tempDir, "receipt_2026.pdf");
         _store.UpsertDocument(
             filePath,
             fileSizeBytes: 12345,
@@ -40,11 +40,23 @@ public sealed class SearchIndexStoreTests : IDisposable
                 new PdfPageText(2, "Total amount payable: $1,500.00 for Q4 software licensing.")
             });
 
-        // Diacritic-insensitive Vietnamese query
+        // Diacritic-insensitive Vietnamese query (including đ -> d)
         var viRes = _store.Search("hoa don");
         Assert.Single(viRes.Results);
         Assert.Equal(1, viRes.Results[0].PageNumber);
         Assert.Contains("«Hóa»", viRes.Results[0].Snippet);
+
+        // Query with full Vietnamese diacritics also matches
+        var viExactRes = _store.Search("hóa đơn");
+        Assert.Single(viExactRes.Results);
+        Assert.Equal(1, viExactRes.Results[0].PageNumber);
+
+        // Filename search returns 1 clean hit per document instead of duplicating across all pages
+        var fileRes = _store.Search("receipt_2026");
+        Assert.Single(fileRes.Results);
+
+        // Original un-modified Vietnamese text is preserved in pdf_pages for preview pane
+        Assert.Contains("Hóa đơn", _store.GetPageText(viRes.Results[0].DocumentId, 1));
 
         // Apostrophe safety regression test (legacy SQLite query used to crash on ')
         var quoteRes = _store.Search("Customer's");
