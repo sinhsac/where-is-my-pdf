@@ -61,10 +61,12 @@ jobs:
           New-Item -ItemType Directory -Force -Path dist/artifacts | Out-Null
           Copy-Item dist/standalone/WhereIsMyPdf.exe dist/artifacts/WhereIsMyPdf-win-x64-standalone.exe
           Compress-Archive -Path dist/portable/WhereIsMyPdf.exe, LICENSE, README.md -DestinationPath dist/artifacts/WhereIsMyPdf-win-x64-portable.zip -Force
-          Get-ChildItem dist/artifacts | ForEach-Object {
-            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
-            "$hash  $($_.Name)"
-          } | Out-File -FilePath dist/artifacts/SHA256SUMS.txt -Encoding ascii
+          $files = @(Get-ChildItem dist/artifacts -File)
+          $lines = foreach ($f in $files) {
+            $hash = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower()
+            "$hash  $($f.Name)"
+          }
+          $lines | Out-File -FilePath dist/artifacts/SHA256SUMS.txt -Encoding ascii
           Get-ChildItem dist/artifacts
 
       - name: Upload Windows .EXE artifacts
