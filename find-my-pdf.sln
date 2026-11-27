@@ -14,7 +14,7 @@ Global
 		Debug|Any CPU = Debug|Any CPU
 		Release|Any CPU = Release|Any CPU
 	EndGlobalSection
-	GlobalSection(SolutionConfigurationPlatforms) = postSolution
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
 		{CD8C8159-1B05-41B1-BDEB-ACC76B5679A2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{CD8C8159-1B05-41B1-BDEB-ACC76B5679A2}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{CD8C8159-1B05-41B1-BDEB-ACC76B5679A2}.Release|Any CPU.ActiveCfg = Release|Any CPU
