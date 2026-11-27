@@ -1,0 +1,23 @@
+# .NET / Visual Studio
+bin/
+obj/
+dist/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+TestResults/
+
+# Local index & settings
+*.db
+*.db-wal
+*.db-shm
+*.xdb
+data/
+settings.json
+
+# OS
+.DS_Store
+Thumbs.db

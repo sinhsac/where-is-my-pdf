@@ -1,0 +1,100 @@
+name: Build & Publish GitHub Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Release Windows .EXE
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine release version
+        id: version
+        shell: pwsh
+        run: |
+          $tag = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ inputs.tag }}" } else { "${{ github.ref_name }}" }
+          $ver = $tag.TrimStart('v')
+          if ($ver -notmatch '^\d+\.\d+\.\d+') { $ver = "1.0.0" }
+          echo "tag=$tag" >> $env:GITHUB_OUTPUT
+          echo "version=$ver" >> $env:GITHUB_OUTPUT
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore & run tests
+        run: |
+          dotnet restore find-my-pdf.sln
+          dotnet test tests/WhereIsMyPdf.Tests/WhereIsMyPdf.Tests.csproj -c Release --verbosity normal
+
+      - name: Publish standalone single-file .exe (no .NET install required)
+        run: |
+          dotnet publish source/find_my_pdf.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
+            -p:DebugType=none `
+            -p:DebugSymbols=false `
+            -p:Version=${{ steps.version.outputs.version }} `
+            -o dist/standalone
+
+      - name: Publish framework-dependent portable build (requires .NET 8 Desktop Runtime)
+        run: |
+          dotnet publish source/find_my_pdf.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained false `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:DebugType=none `
+            -p:DebugSymbols=false `
+            -p:Version=${{ steps.version.outputs.version }} `
+            -o dist/portable
+
+      - name: Package release assets and checksums
+        shell: pwsh
+        run: |
+          $tag = "${{ steps.version.outputs.tag }}"
+          New-Item -ItemType Directory -Force -Path dist/release | Out-Null
+          Copy-Item dist/standalone/WhereIsMyPdf.exe "dist/release/WhereIsMyPdf-$tag-win-x64-standalone.exe"
+          Compress-Archive -Path dist/portable/WhereIsMyPdf.exe, LICENSE, README.md -DestinationPath "dist/release/WhereIsMyPdf-$tag-win-x64-portable.zip" -Force
+          Get-ChildItem dist/release | ForEach-Object {
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
+            "$hash  $($_.Name)"
+          } | Out-File -FilePath dist/release/SHA256SUMS.txt -Encoding ascii
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: "Where Is My PDF ${{ steps.version.outputs.tag }}"
+          generate_release_notes: true
+          body: |
+            ## Downloads (Windows 64-bit)
+
+            - **`WhereIsMyPdf-${{ steps.version.outputs.tag }}-win-x64-standalone.exe`** *(Recommended)* — Single portable executable, **no .NET runtime required**. Download and double-click to run.
+            - **`WhereIsMyPdf-${{ steps.version.outputs.tag }}-win-x64-portable.zip`** — Lightweight portable package (requires [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/8.0)).
+            - **`SHA256SUMS.txt`** — Checksums to verify file integrity.
+
+            > **Windows SmartScreen note:** Because this is an unsigned open-source binary built directly by GitHub Actions, click **More info → Run anyway** on first launch if prompted.
+          files: |
+            dist/release/*

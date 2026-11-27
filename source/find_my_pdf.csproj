@@ -2,38 +2,38 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net35</TargetFramework>
-    <Nullable>disable</Nullable>
+    <TargetFramework>net8.0-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
-    <DebugType>portable</DebugType>
-    <AutoGenerateBindingRedirects>False</AutoGenerateBindingRedirects>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>WhereIsMyPdf</AssemblyName>
+    <RootNamespace>WhereIsMyPdf</RootNamespace>
     <ApplicationIcon>search.ico</ApplicationIcon>
-	<ImplicitUsings>disable</ImplicitUsings>
-    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <Product>Where Is My PDF</Product>
+    <Authors>sinhsac</Authors>
+    <Description>Instant offline full-text PDF search engine for Windows powered by SQLite FTS5 and PdfPig.</Description>
+    <Copyright>Copyright (c) 2026 sinhsac</Copyright>
+    <RepositoryUrl>https://github.com/sinhsac/where-is-my-pdf</RepositoryUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="WhereIsMyPdf.Core\**" />
+    <EmbeddedResource Remove="WhereIsMyPdf.Core\**" />
+    <None Remove="WhereIsMyPdf.Core\**" />
+    <Content Remove="WhereIsMyPdf.Core\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="WhereIsMyPdf.Core\WhereIsMyPdf.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Content Include="search.ico" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <PackageReference Include="iTextSharp" Version="5.5.13.3" />
-    <PackageReference Include="System.Data.SQLite" Version="1.0.116" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Compile Update="Properties\Settings.Designer.cs">
-      <DesignTimeSharedInput>True</DesignTimeSharedInput>
-      <AutoGen>True</AutoGen>
-      <DependentUpon>Settings.settings</DependentUpon>
-    </Compile>
-  </ItemGroup>
-
-  <ItemGroup>
-    <None Update="Properties\Settings.settings">
-      <Generator>SettingsSingleFileGenerator</Generator>
-      <LastGenOutput>Settings.Designer.cs</LastGenOutput>
-    </None>
   </ItemGroup>
 
 </Project>
