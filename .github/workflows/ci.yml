@@ -55,6 +55,25 @@ jobs:
             -p:DebugSymbols=false `
             -o dist/portable
 
+      - name: Smoke-test published standalone .exe startup
+        shell: pwsh
+        run: |
+          $exe = Resolve-Path dist/standalone/WhereIsMyPdf.exe
+          $proc = Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -PassThru
+          Start-Sleep -Seconds 4
+          $crashLog = Join-Path (Split-Path $exe) "data/crash.log"
+          if (Test-Path $crashLog) {
+            Write-Error "App wrote crash.log:`n$(Get-Content $crashLog -Raw)"
+            exit 1
+          }
+          if ($proc.HasExited) {
+            Write-Error "App exited prematurely with code $($proc.ExitCode)"
+            exit 1
+          }
+          Write-Host "Smoke test passed: PID $($proc.Id) stayed running (MainWindowTitle='$($proc.MainWindowTitle)')"
+          Stop-Process -Id $proc.Id -Force
+          Remove-Item -Recurse -Force (Join-Path (Split-Path $exe) "data") -ErrorAction SilentlyContinue
+
       - name: Package artifacts and SHA256 checksums
         shell: pwsh
         run: |

@@ -119,7 +119,11 @@ internal sealed class MainForm : Form
 
         try
         {
-            Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            string? exePath = Environment.ProcessPath ?? Application.ExecutablePath;
+            if (!string.IsNullOrEmpty(exePath) && File.Exists(exePath))
+            {
+                Icon = Icon.ExtractAssociatedIcon(exePath);
+            }
         }
         catch
         {
@@ -307,16 +311,19 @@ internal sealed class MainForm : Form
         topPanel.Controls.Add(filterRow);
         topPanel.Controls.Add(searchRow);
 
-        // Split container
-        _splitContainer = new SplitContainer
-        {
-            Dock = DockStyle.Fill,
-            Orientation = Orientation.Vertical,
-            SplitterWidth = 6,
-            Panel1MinSize = 360,
-            Panel2MinSize = 260,
-            Panel2Collapsed = !_settings.ShowPreviewPane
-        };
+        // Split container — initialize with an explicit Size inside BeginInit/EndInit
+        // so WinForms never throws InvalidOperationException on default 150px width.
+        _splitContainer = new SplitContainer();
+        ((System.ComponentModel.ISupportInitialize)_splitContainer).BeginInit();
+        _splitContainer.SuspendLayout();
+        _splitContainer.Size = new Size(1200, 600);
+        _splitContainer.Dock = DockStyle.Fill;
+        _splitContainer.Orientation = Orientation.Vertical;
+        _splitContainer.SplitterWidth = 6;
+        _splitContainer.Panel1MinSize = 300;
+        _splitContainer.Panel2MinSize = 240;
+        _splitContainer.SplitterDistance = 740;
+        _splitContainer.Panel2Collapsed = !_settings.ShowPreviewPane;
 
         // Results DataGridView
         _grid = new BufferedDataGridView
@@ -480,12 +487,12 @@ internal sealed class MainForm : Form
         Controls.Add(_menuStrip);
         Controls.Add(_statusStrip);
 
+        _splitContainer.ResumeLayout(false);
+        ((System.ComponentModel.ISupportInitialize)_splitContainer).EndInit();
+
         Shown += (_, _) =>
         {
-            if (!_splitContainer.Panel2Collapsed && Width > 700)
-            {
-                _splitContainer.SplitterDistance = (int)(Width * 0.62);
-            }
+            ApplySafeSplitterDistance(0.62);
             _cmbSearch.Focus();
         };
 
@@ -493,6 +500,22 @@ internal sealed class MainForm : Form
         DragEnter += MainForm_DragEnter;
         DragDrop += MainForm_DragDrop;
         FormClosing += MainForm_FormClosing;
+    }
+
+    private void ApplySafeSplitterDistance(double ratio)
+    {
+        if (_splitContainer.Panel2Collapsed)
+        {
+            return;
+        }
+
+        int min = _splitContainer.Panel1MinSize;
+        int max = _splitContainer.Width - _splitContainer.Panel2MinSize - _splitContainer.SplitterWidth;
+        if (max >= min)
+        {
+            int desired = (int)(_splitContainer.Width * ratio);
+            _splitContainer.SplitterDistance = Math.Clamp(desired, min, max);
+        }
     }
 
     private static Button CreateActionButton(Color backColor, Color foreColor, int width)
