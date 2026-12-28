@@ -357,7 +357,7 @@ public sealed class SearchIndexStore : IDisposable
         {
             string normalizedFolder = folderFilter!.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
             cmd.Parameters.AddWithValue("@folderExact", normalizedFolder);
-            cmd.Parameters.AddWithValue("@folderPrefix", EscapeLike(normalizedFolder) + Path.DirectorySeparatorChar + "%");
+            cmd.Parameters.AddWithValue("@folderPrefix", BuildFolderPrefix(normalizedFolder));
         }
 
         var results = new List<SearchResult>();
@@ -402,7 +402,7 @@ public sealed class SearchIndexStore : IDisposable
             string normalizedFolder = folderFilter.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
             clauses.Add("(directory_path = @folderExact OR directory_path LIKE @folderPrefix ESCAPE '\\')");
             cmd.Parameters.AddWithValue("@folderExact", normalizedFolder);
-            cmd.Parameters.AddWithValue("@folderPrefix", EscapeLike(normalizedFolder) + Path.DirectorySeparatorChar + "%");
+            cmd.Parameters.AddWithValue("@folderPrefix", BuildFolderPrefix(normalizedFolder));
         }
 
         string where = clauses.Count > 0 ? "WHERE " + string.Join(" AND ", clauses) : string.Empty;
@@ -559,7 +559,7 @@ public sealed class SearchIndexStore : IDisposable
 
             if (alsoRemoveDocuments)
             {
-                string prefix = EscapeLike(normalized) + Path.DirectorySeparatorChar + "%";
+                string prefix = BuildFolderPrefix(normalized);
 
                 using (var ftsDel = conn.CreateCommand())
                 {
@@ -710,6 +710,12 @@ public sealed class SearchIndexStore : IDisposable
     private static string NormalizeForFts(string text)
     {
         return text.Replace('đ', 'd').Replace('Đ', 'D');
+    }
+
+    private static string BuildFolderPrefix(string normalizedFolder)
+    {
+        // Escape the directory separator too so a Windows '\' does not escape the trailing '%' wildcard.
+        return EscapeLike(normalizedFolder + Path.DirectorySeparatorChar) + "%";
     }
 
     private static string EscapeLike(string value)

@@ -90,6 +90,36 @@ public sealed class SearchIndexStoreTests : IDisposable
     }
 
     [Fact]
+    public void FolderFilter_IncludesDescendantsAndPreservesSiblingFoldersOnRemoval()
+    {
+        string folder = Path.Combine(_tempDir, "Invoices_100%");
+        _store.UpsertWatchedFolder(folder, includeSubfolders: true);
+        foreach (string path in new[]
+        {
+            Path.Combine(folder, "direct.pdf"),
+            Path.Combine(folder, "2026", "Q1", "nested.pdf"),
+            Path.Combine(folder + "%", "sibling.pdf"),
+            Path.Combine(_tempDir, "InvoicesX100more", "2026", "other.pdf")
+        })
+        {
+            _store.UpsertDocument(path, 100, DateTime.UtcNow, 1, DocumentStatus.Indexed, null,
+                new[] { new PdfPageText(1, "Invoice") });
+        }
+
+        var expected = new[] { "direct.pdf", "nested.pdf" };
+        var search = _store.Search("invoice", folderFilter: folder);
+        Assert.Equal(expected, search.Results.Select(r => r.FileName).Order());
+
+        var documents = _store.GetDocuments(folderFilter: folder + Path.DirectorySeparatorChar);
+        Assert.Equal(expected, documents.Select(d => d.FileName).Order());
+
+        _store.RemoveWatchedFolder(folder, alsoRemoveDocuments: true);
+        var remaining = new[] { "other.pdf", "sibling.pdf" };
+        Assert.Equal(remaining, _store.GetDocuments().Select(d => d.FileName).Order());
+        Assert.Equal(remaining, _store.Search("invoice").Results.Select(r => r.FileName).Order());
+    }
+
+    [Fact]
     public void SearchHistory_DeduplicatesAndOrdersMostRecentFirst()
     {
         _store.RecordSearchHistory("first query");
